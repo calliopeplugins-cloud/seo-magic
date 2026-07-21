@@ -1,0 +1,144 @@
+/**
+ * @file media-table.js
+ * @description Manages the Media table, including asynchronous data loading, pagination,
+ * sorting, and search via AJAX.
+ */
+(function($) {
+    'use strict';
+
+    /**
+     * Loads and renders images in the media table.
+     * This function is global (window.smgLoadMedia) to be callable from other modules.
+     */
+    window.smgLoadMedia = function() {
+        var $mediaTableBody = $('#smg-media-table-body');
+        if (!$mediaTableBody.length) return;
+
+        // Get the current state of the table.
+        var mediaCurrentPage = $mediaTableBody.data('currentPage') || 1;
+        var mediaOrderBy = $mediaTableBody.data('orderBy') || 'coverage';
+        var mediaOrder = $mediaTableBody.data('order') || 'ASC';
+        // --- INICIO MODIFICACIÓN: Obtener término de búsqueda ---
+        var searchTerm = $('#smg-media-search-input').val() || '';
+        // --- FIN MODIFICACIÓN ---
+
+        // FIX: Removed inline style, added class
+        $mediaTableBody.html('<tr><td colspan="5" class="smg-table-loading">' + smg_main_ajax.i18n.loadingImages + '</td></tr>');
+        $('#smg-media-pagination').empty();
+
+        $.ajax({
+            url: smg_main_ajax.ajax_url,
+            type: 'POST',
+            data: {
+                action: 'smg_get_media',
+                nonce: smg_main_ajax.nonce,
+                paged: mediaCurrentPage,
+                orderBy: mediaOrderBy,
+                order: mediaOrder,
+                // --- INICIO MODIFICACIÓN: Enviar término de búsqueda ---
+                search_term: searchTerm
+                // --- FIN MODIFICACIÓN ---
+            },
+            success: function(response) {
+                if (response.success) {
+                    $mediaTableBody.empty();
+                    $('#smg-media-table').find('#cb-select-all-1').prop('checked', false);
+                    if (response.data.images.length > 0) {
+                        $.each(response.data.images, function(index, image) {
+                            var progressBar = `<div class="smg-progress-bar-container"><div class="smg-progress-bar" style="width:${image.coverage}%;"><span>${image.coverage}%</span></div></div>`;
+                            
+                          var row = `<tr data-id="${image.id}">
+                                <th class="check-column"><input type="checkbox" name="media[]" value="${image.id}"></th>
+                                <td>${image.thumbnail_html}</td>
+                                <td class="smg-title-cell"><strong>${image.title}</strong><br><small>${image.filename}</small></td>
+                                <td>${progressBar}</td>
+                                <td class="smg-actions-cell">
+                                    <button class="smg-action-button-gradient smg-generate-image-seo-button" title="Generate SEO with AI" data-id="${image.id}"><img src="${smg_main_ajax.icon_urls.icon_white}" alt="Icon" style="width:18px; height:18px; vertical-align:middle; fill:currentColor;"></button>
+                                    <button class="button icon smg-edit-button-media smg-action-button-neutral" title="Edit Manually" data-id="${image.id}" data-title="${image.title}"><span class="dashicons dashicons-edit"></span></button>
+                                </td>
+                            </tr>`;
+                            
+                            $mediaTableBody.append(row);
+                        });
+                        if (window.smgRenderPagination) {
+                            window.smgRenderPagination($('#smg-media-pagination'), response.data.totalPages, response.data.currentPage, response.data.totalItems);
+                        }
+                    } else {
+                        // --- INICIO MODIFICACIÓN: Mensaje específico si hay búsqueda ---
+                        var noResultsText = searchTerm ? smg_main_ajax.i18n.noPostsFound : smg_main_ajax.i18n.noImagesFound; // Reutilizamos i18n de posts
+                        // FIX: Removed inline style, added class
+                        $mediaTableBody.append('<tr><td colspan="5" class="smg-table-no-results">' + noResultsText + '</td></tr>');
+                        // --- FIN MODIFICACIÓN ---
+                    }
+                } else {
+                    // FIX: Removed inline style, added class
+                    $mediaTableBody.html('<tr><td colspan="5" class="smg-table-no-results smg-error-text">' + smg_main_ajax.i18n.errorLoadingImages + '</td></tr>');
+                }
+            },
+            error: function() {
+                // FIX: Removed inline style, added class
+                $mediaTableBody.html('<tr><td colspan="5" class="smg-table-no-results smg-error-text">' + smg_main_ajax.i18n.communicationError + '</td></tr>');
+            }
+        });
+    };
+
+    $(document).ready(function() {
+        var $mediaTable = $('#smg-media-table');
+        if (!$mediaTable.length) return;
+
+        var $mediaTableBody = $('#smg-media-table-body');
+
+        // Initialize the table state.
+        $mediaTableBody.data({
+            currentPage: 1,
+            orderBy: 'coverage',
+            order: 'ASC'
+        });
+        $mediaTable.find('th[data-sort-by="coverage"]').addClass('sorted asc');
+
+        // Initial data load.
+        window.smgLoadMedia();
+
+        // --- INICIO MODIFICACIÓN: Handler para BÚSQUEDA ---
+        var searchTimeout;
+        $('body').on('keyup', '#smg-media-search-input', function() {
+            clearTimeout(searchTimeout);
+            // Esperar 500ms después de que el usuario deja de escribir
+            searchTimeout = setTimeout(function() {
+                $mediaTableBody.data('currentPage', 1); // Resetear a página 1 al buscar
+                window.smgLoadMedia();
+            }, 500);
+        });
+        // --- FIN MODIFICACIÓN ---
+
+        // Handler for PAGINATION.
+        $('#smg-media-pagination').on('click', 'a.page-numbers', function(e) {
+            e.preventDefault();
+            $mediaTableBody.data('currentPage', $(this).data('page'));
+            window.smgLoadMedia();
+        });
+
+        // Handler for column SORTING.
+        $mediaTable.on('click', 'th.sortable a', function(e) {
+            e.preventDefault();
+            var $th = $(this).closest('th');
+            var newOrderBy = $th.data('sort-by');
+            var currentOrderBy = $mediaTableBody.data('orderBy');
+            var currentOrder = $mediaTableBody.data('order');
+
+            if (newOrderBy === currentOrderBy) {
+                $mediaTableBody.data('order', (currentOrder === 'ASC') ? 'DESC' : 'ASC');
+            } else {
+                $mediaTableBody.data('orderBy', newOrderBy);
+                $mediaTableBody.data('order', 'ASC');
+            }
+
+            $mediaTable.find('th.sortable').removeClass('sorted asc desc');
+            $th.addClass('sorted').addClass($mediaTableBody.data('order').toLowerCase());
+
+            $mediaTableBody.data('currentPage', 1); // Resetear a página 1 al ordenar
+            window.smgLoadMedia();
+        });
+    });
+
+})(jQuery);
