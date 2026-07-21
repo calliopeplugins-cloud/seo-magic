@@ -1,22 +1,25 @@
 # SEO Magic
 
-Private CalliopeWP repository for SEO Magic.
+CalliopeWP repository for SEO Magic.
 
 ## Current Status
 
-The production source base for this repository is pending validation.
+The `main` branch contains the validated SEO Magic Free 1.7.0 codebase.
 
-The preferred base to import is:
+Verified plugin metadata:
 
-- SEO Magic Free 1.6.12-final
+- Plugin Name: SEO Magic
+- Version: 1.7.0
+- Text Domain: seo-magico
+- Requires PHP: 7.4
 
-That exact base was not confirmed in the local import source during the current audit. The `main` branch is administrative only and must not be used as an installable WordPress plugin package.
+The WordPress.org metadata and changelog remain in `readme.txt`.
 
-Archived branches may contain rejected or unverified source snapshots preserved for reference. Do not use archived versions as the development base unless Maira explicitly approves a replacement base.
+Archived branches may contain historical source snapshots preserved for reference. The current development base is `main`.
 
 ## Distribution
 
-Do not redistribute repository contents. Do not create releases or public artifacts from this repository while the production base remains pending.
+Use the official CalliopeWP release process for distribution. Do not publish generated ZIP files, database dumps, logs, local configuration files, or credentials.
 
 ## Technical Contact
 

@@ -1,0 +1,74 @@
+name: Plugin Checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ '7.4', '8.3' ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          tools: none
+
+      - name: Validate plugin structure
+        shell: bash
+        run: |
+          test -f "seo-magico.php"
+          test -f "readme.txt"
+          grep -q "Plugin Name:[[:space:]]*SEO Magic" "seo-magico.php"
+          grep -q "Version:[[:space:]]*1.7.0" "seo-magico.php"
+          grep -q "Text Domain:[[:space:]]*seo-magico" "seo-magico.php"
+          grep -q "Stable tag:[[:space:]]*1.7.0" "readme.txt"
+
+      - name: Check for forbidden files
+        shell: bash
+        run: |
+          forbidden=$(find . \
+            -path './.git' -prune -o \
+            -path './node_modules' -prune -o \
+            -path './coverage' -prune -o \
+            -path './reports' -prune -o \
+            -path './tmp' -prune -o \
+            -path './temp' -prune -o \
+            -path './cache' -prune -o \
+            -type f \( \
+              -name '*.zip' -o -name '*.rar' -o -name '*.7z' -o -name '*.tar' -o -name '*.tar.gz' -o \
+              -name '*.sql' -o -name '*.sqlite' -o -name '*.log' -o -name 'debug.log' -o -name 'error_log' -o \
+              -name '.env' -o -name '.env.*' -o -name 'wp-config.php' \
+            \) -print)
+          if [ -n "$forbidden" ]; then
+            echo "Forbidden files found:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+      - name: Check for Pro plugin code
+        shell: bash
+        run: |
+          if grep -RniE "Plugin Name:.*(Pro|Premium)|Text Domain:[[:space:]]*seo-magico-pro-addon" --include='*.php' --include='*.txt' .; then
+            echo "Possible Pro plugin code found in the Free repository."
+            exit 1
+          fi
+
+      - name: PHP syntax
+        shell: bash
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
