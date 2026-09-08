@@ -67,4 +67,4 @@ SEO Magic is licensed under GPLv2 or later. See `readme.txt` for the WordPress.o
 
 ## About CalliopeWP
 
-CalliopeWP is the WordPress plugin line developed by Estudio Calliope from Rosario, Santa Fe, Argentina. Explore the [CalliopeWP plugin catalog](https://pluginswordpress.calliope.com.ar/) and [Estudio Calliope](https://calliope.com.ar/).
+CalliopeWP is the WordPress plugin line developed by Estudio Calliope from Rosario, Santa Fe, Argentina. Explore the [CalliopeWP plugin catalog](https://calliopewp.com/) and [Estudio Calliope](https://calliope.com.ar/).
